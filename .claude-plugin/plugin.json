@@ -1,6 +1,6 @@
 {
   "name": "fast-jev-compaction",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Verbatim Jev-guided pruning for Claude Code sessions. Never summarizes the main conversation.",
   "license": "MIT",
   "userConfig": {

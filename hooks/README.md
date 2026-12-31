@@ -61,7 +61,8 @@ The plugin declares these `userConfig` values in
 
 The TypeSafe key can be supplied as the sensitive `apiKey` plugin option or
 through `TYPESAFE_API_KEY`. The environment variable is the recommended
-development setup.
+development setup. On macOS, when neither is set, the hook reads the Keychain
+item named `TYPESAFE_API_KEY`.
 
 Every option except `apiKey`, `compactAtTokens`, `compactAtPercent`,
 `retryAfterTokens`, `minReductionRatio` and `model` is passed straight to the

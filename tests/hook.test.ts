@@ -178,6 +178,7 @@ function host(fetch: HostFetch, context = { tokens: 0, window: 1_000_000 }) {
   const $ = {
     env: { get: async () => 'k' },
     settings: { read: async () => ({}) },
+    process: { run: vi.fn(async () => ({ exitCode: 44, stdout: '', stderr: '' })) },
     ui: { log: (text: string) => logs.push(text), toast: (text: string) => logs.push(text) },
     http: { fetch },
     session: { usage: async () => ({ context }), compact },
@@ -229,6 +230,28 @@ describe('session.compact never summarizes the main conversation', () => {
     const manual = await runCompact(dropT2(), { trigger: 'manual' });
     expect(manual.next).not.toHaveBeenCalled();
     expect((manual.result as { messages: unknown[] }).messages).toHaveLength(5);
+  });
+
+  async function compactWithoutEnvKey(keychain: { exitCode: number; stdout: string }) {
+    const { $, logs } = host(jevFetch(() => 0.1));
+    $.env.get = (async () => undefined) as never;
+    $.process.run = vi.fn(async () => ({ ...keychain, stderr: '' }));
+    const result = await registered({ preserveRecentMessages: 1 })['session.compact']!(
+      $ as never,
+      { messages: transcript(), trigger: 'plugin' } as never,
+      vi.fn() as never,
+    );
+    return { result, logs };
+  }
+
+  it('reads the key from Keychain when the environment has none', async () => {
+    const { result } = await compactWithoutEnvKey({ exitCode: 0, stdout: 'k\n' });
+    expect((result as { messages: unknown[] }).messages).toHaveLength(3);
+  });
+
+  it('skips when neither the environment nor Keychain has the key', async () => {
+    const { result } = await compactWithoutEnvKey({ exitCode: 44, stdout: '' });
+    expect(result).toEqual({ skip: 'TYPESAFE_API_KEY is not configured' });
   });
 
   it('skips when Jev fails', async () => {

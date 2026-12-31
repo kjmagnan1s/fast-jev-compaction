@@ -256,8 +256,28 @@ export function decisionLogLines(
   );
 }
 
+/** The key from macOS Keychain, or undefined off macOS or when there is no such item. */
+async function keychainApiKey($: {
+  process: {
+    run: (
+      argv: readonly string[],
+      init?: { timeoutMs?: number },
+    ) => Promise<{ exitCode: number; stdout: string }>;
+  };
+}): Promise<string | undefined> {
+  try {
+    const { exitCode, stdout } = await $.process.run(
+      ['/usr/bin/security', 'find-generic-password', '-s', 'TYPESAFE_API_KEY', '-w'],
+      { timeoutMs: 5_000 },
+    );
+    return exitCode === 0 ? stdout.trim() || undefined : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function getApiKey(
-  $: {
+  $: Parameters<typeof keychainApiKey>[0] & {
     env: { get: (name: string) => Promise<string | undefined> };
     settings: { read: () => Promise<Readonly<Record<string, unknown>>> };
   },
@@ -272,7 +292,8 @@ async function getApiKey(
     const value = (env as Record<string, unknown>)['TYPESAFE_API_KEY'];
     if (typeof value === 'string' && value) return value;
   }
-  return undefined;
+  // The desktop app can open before the login item that exports the key runs.
+  return keychainApiKey($);
 }
 
 function notify(
